@@ -261,7 +261,8 @@ def go_zip(repository: str, tags: list) -> tuple[bytes, str]:
     for tag in tags:
         for candidate in (tag, tag + "+incompatible"):
             try:
-                return curl(f"https://proxy.golang.org/{module}/@v/{urllib.parse.quote(candidate, safe='+')}.zip"), candidate
+                url = f"https://proxy.golang.org/{module}/@v/{urllib.parse.quote(candidate, safe='+')}.zip"
+                return curl(url), candidate
             except RuntimeError:
                 continue
     raise RuntimeError(f"{repository} {' or '.join(tags)} is not on the Go module proxy")
