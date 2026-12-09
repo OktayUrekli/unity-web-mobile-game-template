@@ -40,6 +40,7 @@ Project skills in `.claude/skills/` hold this project's contracts and traps; rea
 
 - Review: `unity-code-review`. Verification: `unity-verify`. New game: `/new-game-from-template`, never a plugin's new-project flow.
 - Sprite atlases are hand-made `.spriteatlasv2` assets; don't add generated atlas scripts.
+- Never add LevelPlay or Unity Gaming Services.
 
 ## Keeping these docs small
 
