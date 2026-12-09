@@ -611,22 +611,41 @@ class Build:
             return False
 
         implicit = IMPLICIT_RUNTIME + (IMPLICIT_EDITOR if self.config.editor else [])
-        for reference in implicit:
-            for name in sorted(active):
-                assembly = active[name]
-                wanted = (not assembly.project and not assembly.predefined) or (
-                    assembly.test_assemblies and reference in TEST_RUNNER)
-                if (wanted and reference in active and reference not in graph[name]
-                        and not reaches(reference, name)):
+        ui = IMPLICIT_RUNTIME + (["UnityEditor.UI"] if self.config.editor else [])
+        for name in sorted(active):
+            assembly = active[name]
+            codegen = name.endswith(".CodeGen")
+            wanted = []
+            if not assembly.project and not assembly.predefined:
+                wanted += implicit
+            elif assembly.test_assemblies and self.config.editor:
+                wanted += TEST_RUNNER
+            # Unity (AutoReferencedPackageAssemblies) adds the UI assemblies to every asmdef.
+            if (not assembly.predefined and not assembly.no_engine_references and not codegen
+                    and name not in ui + TEST_RUNNER):
+                wanted += ui
+            # Unity (TestRunnerHelpers) adds the test runner to every Editor-only assembly, or to every assembly when
+            # the PlayMode test runner is enabled for players.
+            if (self.config.editor and not codegen and name not in TEST_RUNNER and self.implicit_tests(assembly)
+                    and not set(TEST_RUNNER) & set(graph[name])):
+                wanted += TEST_RUNNER
+            for reference in wanted:
+                if reference in active and reference not in graph[name] and not reaches(reference, name):
                     graph[name].append(reference)
         return graph
+
+    def implicit_tests(self, assembly: Assembly) -> bool:
+        """Whether Unity gives the assembly the test runner and NUnit without its asking."""
+        return (self.config.editor and not assembly.name.endswith(".CodeGen")
+                and (assembly.editor_only or project_setting("playModeTestRunnerEnabled") == "1"))
 
     # -- one assembly ------------------------------------------------------------------------------------------
 
     def plugin_references(self, assembly: Assembly) -> list:
         if assembly.override_references or assembly.test_assemblies:
             wanted = set(assembly.precompiled_references)
-            if assembly.test_assemblies or (not assembly.project and self.config.editor):
+            if (assembly.test_assemblies or (not assembly.project and self.config.editor)
+                    or self.implicit_tests(assembly)):
                 wanted.add("nunit.framework.dll")       # comes with the implicit test runner references
             found: dict[str, Path] = {}
             for plugin in self.plugins:
@@ -635,8 +654,9 @@ class Build:
             return list(found.values())
         found = {}
         for plugin in self.plugins:
-            if not plugin.explicit or (plugin.path.name == "nunit.framework.dll" and not assembly.project
-                                       and not assembly.predefined and self.config.editor):
+            if not plugin.explicit or (plugin.path.name == "nunit.framework.dll" and (
+                    (not assembly.project and not assembly.predefined and self.config.editor)
+                    or self.implicit_tests(assembly))):
                 found.setdefault(plugin.path.name, plugin.path)
         return list(found.values())
 
