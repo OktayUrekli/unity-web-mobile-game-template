@@ -36,10 +36,9 @@ The repo ships in the 2D profile (`GAME_2D`, `URP_2D`). Switch with `Tools/Templ
 
 ## Skills and plugins
 
-Project skills in `.claude/skills/` hold this project's contracts and traps; read the one that fits and use your own judgement beyond it. Cloud project threads don't load them, so a skill or `/command` named here can be missing from your skill list: then read `.claude/skills/<name>/SKILL.md` yourself. Project skills and this file win over any plugin skill on the same topic; other plugin guidance (thinking before coding, small diffs) applies on top.
+Project skills in `.claude/skills/` hold this project's contracts and traps; read the one that fits and use your own judgement beyond it. A `/command` named here is user-invoked and may be missing from your skill list: read `.claude/skills/<name>/SKILL.md` when you need it. Project skills and this file win over any plugin skill on the same topic; `.claude/settings.json` turns the `unity` and karpathy plugins off here.
 
 - Review: `unity-code-review`. Verification: `unity-verify`. New game: `/new-game-from-template`, never a plugin's new-project flow.
-- A plugin skill that runs C# in the Editor through `unity-cli` runs it through Unity MCP (`Unity_RunCommand`) here. Never install `unity-cli` or `com.unity.pipeline`; never add LevelPlay or Unity Gaming Services.
 - Sprite atlases are hand-made `.spriteatlasv2` assets; don't add generated atlas scripts.
 
 ## Keeping these docs small

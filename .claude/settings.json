@@ -10,5 +10,9 @@
       "Bash(git log:*)",
       "Bash(git show:*)"
     ]
+  },
+  "enabledPlugins": {
+    "unity@claude-plugins-official": false,
+    "andrej-karpathy-skills@karpathy-skills": false
   }
 }
