@@ -60,6 +60,7 @@ Her yeni oyunda yeniden yazılan altyapı (açılış, kayıt, ayarlar, ses, rek
 | **Platform seçimi** | `Tools/Template/Platform` menüsü platformu tek yerden seçer. Seçilmeyen platformların köprü kodu (`Assets/_Platforms`) derlenmez; CrazyGames SDK'sı da sadece CrazyGames seçiliyken derlenir ve build'e girer. Platforma ait eklentiler (.jslib, .aar) ve WebGL şablonu da seçime göre değişir. |
 | **Build güvenliği** | `BuildValidator` her build'den önce sahne sırasını, test sahnelerinin build'e girmediğini, platform ayarının hedefe ve `PLATFORM_X` define'ına uyduğunu kontrol eder. |
 | **Otomatik testler** | `Assets/_Core/Tests/Editor` altında EventBus, reklam politikası, kayıt, ayarlar, platform yöneticisi, obje havuzu, duraklatma, oyun durumu, dil eşleştirme ve Null servisler için EditMode testleri. `Window > General > Test Runner > EditMode` ile çalışır. |
+| **GitHub'da derleme kontrolü** | Her PR'da ve `main`'e her push'ta `Cloud verify` çalışır (`Tools/CloudVerify`): Unity kurmadan, Unity'nin kendi derleyicisi ve kütüphaneleriyle kodu her platform için derler, motor gerektirmeyen EditMode testlerini koşar. Önbellek doluyken yaklaşık bir dakika sürer. Oyunun içini ve sahneleri kontrol etmez, onlar için Play Mode'da denemek gerekir. |
 
 ### Akış
 
@@ -215,6 +216,7 @@ Assets/
   Settings/     URP asset'leri, build profilleri, Input Actions, Localization ayarları.
   WebGLTemplates/   Platforma özel WebGL sayfaları (YandexGames: SDK'yı yükler).
 Docs/           README görselleri (Unity bu klasörü içe aktarmaz).
+Tools/CloudVerify/   GitHub'daki derleme kontrolünün script'leri (Unity bu klasörü görmez).
 ```
 
 Sahneler: `00_Bootstrap` (açılış), `01_MainMenu`, `02_Gameplay`. Test sahneleri `99_Test` ve `99_Test3D` build'e girmez.
