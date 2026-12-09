@@ -1,6 +1,6 @@
 ---
 name: unity-verify
-description: Checks that C# compiles and EditMode tests pass - Unity MCP when the Editor is open, scripts/verify.ps1 when it is closed, "compile NOT VERIFIED" without Unity - and says where tests and test harnesses go. Use after changing .cs, .asmdef, packages or a hand-edited asset, and for compile errors or tests.
+description: Checks that C# compiles and EditMode tests pass - Unity MCP when the Editor is open, scripts/verify.ps1 when it is closed, the PR's Cloud verify check (Tools/CloudVerify) in a cloud session without Unity - and says where tests and test harnesses go. Use after changing .cs, .asmdef, packages or a hand-edited asset, and for compile errors or tests.
 ---
 
 # Unity verify (batch-mode compile and EditMode tests)
@@ -13,12 +13,38 @@ Prove a C# change compiles before saying it is finished. Pick the path by Editor
 
 Never report "done" with a failing or skipped verify.
 
-## No Unity in this environment
+## No Unity in this environment (cloud sessions)
 
 Without a Unity Editor or PowerShell (a Linux or cloud session: no `mcp__unity-mcp__*` tools, no
-`powershell`), don't try to run `verify.ps1`. Report the change as **compile NOT VERIFIED** and ask
-the user to open the project in the Editor and check the Console for red errors. Never say it
-compiles.
+`powershell`), don't try to run `verify.ps1`. The verify is the `Cloud verify` check of the pull request
+(`.github/workflows/cloud-verify.yml`, about a minute with warm caches), which runs `Tools/CloudVerify`:
+
+- Push and open the PR early, then keep working while the check runs; don't run the whole check yourself first.
+  Locally run only the step you are fixing after the check failed (the first local run downloads about 8 GB):
+
+  ```
+  python3 Tools/CloudVerify/verify.py            # every step, one PASSED / FAILED / COULD NOT RUN line each
+  python3 Tools/CloudVerify/verify.py compile    # only the named steps (--list shows them)
+  python3 Tools/CloudVerify/compile_check.py --config editor-googleplay   # one configuration
+  ```
+- A project that commits straight to `main` gets the same check on the push: read its result on the commit.
+- `compile` builds every script assembly by Unity's own rules (asmdef and asmref files, the predefined
+  `Assembly-CSharp*`, define constraints, version defines, plugin import settings) with the Editor's C# compiler
+  against the Editor's assemblies and the packages' real sources, once per platform of `Tools/Template/Platform`:
+  the Editor with CrazyGames, Yandex Games and Google Play selected, and the WebGL and Android players (no
+  `UNITY_EDITOR`, no Editor or test assemblies). Errors are `file(line,col): error CSxxxx` lines, as in the Console.
+- `tests` runs the EditMode test assemblies with Unity's NUnit on the Editor's .NET runtime. There is no engine:
+  a test that reaches native code (JsonUtility, GameObject, LogAssert, the profiler) is reported as "needs Unity"
+  and is not a pass; `--list-unity` names them. A test that logs an error fails, as in Unity.
+- Report a pass as "compiles in the cloud check" and name what it printed as not covered, the tests that need
+  Unity among them. Until it passes, or when a step printed `COULD NOT RUN` or `NOT CHECKED`, the change is
+  **compile NOT VERIFIED**; never say it compiles. It proves no Play Mode behaviour.
+- What it cannot see is printed with every run: a package the Editor bundles in another version is checked in that
+  version, a package that could not be fetched leaves its own assemblies unbuilt (cloud sessions reach the Go module
+  proxy but not most package registries; GitHub's runners reach them all), and code that needs `UnityEditor.WebGL`
+  is not checked (the Docker image it reads has the Android module only).
+- A new Unity version needs its line in `EDITOR_LAYERS` (`fetch_unity.py`), which the fetch prints. A package must
+  be in `Packages/packages-lock.json`: commit the lock file Unity writes after a package change.
 
 ## MCP path (Editor open)
 

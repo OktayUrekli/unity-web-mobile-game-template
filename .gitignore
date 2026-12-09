@@ -98,3 +98,6 @@ crashlytics-build.properties
 
 # IDE settings
 .vscode/
+
+# Python bytecode of the tools
+__pycache__/

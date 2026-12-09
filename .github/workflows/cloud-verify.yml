@@ -1,0 +1,49 @@
+name: Cloud verify
+
+# Compiles every script assembly against the Unity Editor's assemblies for each platform and runs the EditMode tests
+# that need no engine (Tools/CloudVerify). This check is the verify step of a cloud thread: it does not run
+# verify.py itself before pushing (unity-verify skill).
+#
+# Two caches keep it short. The Unity files (~0.7 GB; without them the first step downloads the ~8 GB Editor layer)
+# and the compiled assemblies (the packages' assemblies never change between PRs, so only project code compiles).
+# A pull request can only restore caches saved on main, so the push to main and the weekly run are what fill them;
+# the weekly run also keeps them from being evicted after 7 idle days.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: cloud-verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unity files cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/cloudverify/unity-*
+          key: cloudverify-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/packages-lock.json', 'Tools/CloudVerify/fetch_unity.py') }}
+      - name: Compiled assemblies cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/cloudverify/build
+          key: cloudverify-build-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/packages-lock.json', 'Tools/CloudVerify/*.py') }}-${{ github.run_id }}
+          restore-keys: cloudverify-build-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/packages-lock.json', 'Tools/CloudVerify/*.py') }}-
+      - name: Unity files
+        run: python3 Tools/CloudVerify/fetch_unity.py
+      - name: Compile, tests
+        run: python3 Tools/CloudVerify/verify.py compile tests

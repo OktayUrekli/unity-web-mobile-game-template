@@ -1,6 +1,6 @@
 ---
 name: template-sync
-description: Compares a game's template-owned files (Assets/_Core, the platform bridges and WebGL templates, BuildValidator, the CrazySDK asmdefs, packages, .claude skills and settings, CLAUDE.md) with the template's main branch (read-only shallow clone), sorts every difference into game-specific, game improvement for the template, template newer, or unsure, and reports before changing anything. Invoked manually with /template-sync in a game repository made from the template.
+description: Compares a game's template-owned files (Assets/_Core, the platform bridges and WebGL templates, BuildValidator, the CrazySDK asmdefs, packages, the Cloud verify check, .claude skills and settings, CLAUDE.md) with the template's main branch (read-only shallow clone), sorts every difference into game-specific, game improvement for the template, template newer, or unsure, and reports before changing anything. Invoked manually with /template-sync in a game repository made from the template.
 disable-model-invocation: true
 ---
 
@@ -25,9 +25,10 @@ diff -rq -x '*.meta' "$tmp/template/Assets/_Core" Assets/_Core
 diff -rq -x '*.meta' "$tmp/template/Assets/_Platforms" Assets/_Platforms
 diff -rq -x '*.meta' "$tmp/template/Assets/WebGLTemplates" Assets/WebGLTemplates
 diff -rq -x '*.meta' "$tmp/template/.claude/skills" .claude/skills
+diff -rq "$tmp/template/Tools/CloudVerify" Tools/CloudVerify
 diff -u "$tmp/template/CLAUDE.md" CLAUDE.md
 for f in Assets/_Project/Scripts/Editor/BuildValidator.cs Assets/Plugins/crazySDK.jslib.meta \
-    $(cd "$tmp/template" && find Assets/CrazySDK -name 'CrazyGames.SDK*.asmdef') Packages/manifest.json .claude/settings.json; do
+    $(cd "$tmp/template" && find Assets/CrazySDK -name 'CrazyGames.SDK*.asmdef') Packages/manifest.json .claude/settings.json .github/workflows/cloud-verify.yml; do
   diff -q "$tmp/template/$f" "$f"
 done
 grep -h 'const string Version' "$tmp/template/Assets/CrazySDK/Scripts/CrazySDK.cs" Assets/CrazySDK/Scripts/CrazySDK.cs

@@ -9,13 +9,13 @@ The repo ships in the 2D profile (`GAME_2D`, `URP_2D`). Switch with `Tools/Templ
 - Reply to the user in Turkish; give Editor steps in Turkish, numbered. Code, comments, skills and CLAUDE.md stay in English.
 - File and folder names use ASCII only (no Turkish characters).
 - README and other user-facing texts: natural, plain Turkish that doesn't read as AI-written.
-- When unsure about a destructive or wide change (deleting assets, editing scenes by hand, touching `_Core`), ask first.
-- Git: work on a branch in this checkout. No git worktrees: Unity keeps one Editor and one `Library/` per folder. Commit messages are one plain imperative sentence, like the history (no `feat:` prefix).
+- Decide instead of asking: start on the likeliest reading and list the non-obvious choices under `Decisions` in the PR description or reply. Ask first only before a step that can't be undone (deleting assets, rewriting history, anything outside the repo such as a store upload), a wide change (editing scenes by hand, touching `_Core`) or a game-design choice, and keep working on the rest meanwhile.
+- Git: work on a branch in this checkout; push and open the PR early, since its checks are the cloud verify. Merge only when the owner says so, unless this file lets a thread merge its own PR once every check passed. No git worktrees: Unity keeps one Editor and one `Library/` per folder. Commit messages are one plain imperative sentence, like the history (no `feat:` prefix).
 
 ## Run and verify
 
 - Play from `Assets/_Project/Scenes/Bootstrap/00_Bootstrap.unity` (build index 0) or a scene with a `BootstrapGuard`. A new playable scene needs one; without it every manager `Instance` is null.
-- Check every C# change with `unity-verify`. Without Unity (cloud sessions) report "compile NOT VERIFIED", never "it compiles".
+- Check every C# change with `unity-verify`. Without Unity (cloud sessions) that is the `Cloud verify` check on GitHub (`Tools/CloudVerify`); until it passes report "compile NOT VERIFIED", never "it compiles".
 - Automated tests are EditMode tests of plain logic (`_Core`, plus a game's own test assembly if it has one). Gameplay, UI, scenes and prefabs are checked by a compile plus Play Mode steps for the user.
 - Builds, size and Build Profiles: `webgl-performance`. CrazyGames release: `/crazygames-release`.
 
