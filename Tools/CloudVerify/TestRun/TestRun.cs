@@ -44,6 +44,7 @@ internal static class TestRun
         };
 
         InstallLogHandler();
+        WatchEngineCalls();
         foreach (string path in args.Skip(split + 1))
             RunAssembly(Path.GetFullPath(path));
 
@@ -104,7 +105,28 @@ internal static class TestRun
 
     private sealed class LaterFrames : System.Threading.SynchronizationContext
     {
-        public override void Post(System.Threading.SendOrPostCallback callback, object state) { }
+        public override void Post(System.Threading.SendOrPostCallback callback, object state)
+        {
+            // Unity's Mono runs every continuation of a task that completes on this context inline; .NET Core inlines
+            // only the last one and posts the others, which would then never run here (a later frame never comes).
+            if (Current == this && new System.Diagnostics.StackTrace().ToString()
+                    .Contains("SynchronizationContextAwaitTaskContinuation"))
+                callback(state);
+        }
+    }
+
+    // An engine call the code under test caught (it returns null or a default instead) can make the test fail for a
+    // reason that is not in its message; such a failure needs Unity too.
+    private static string _engineCall;
+
+    private static void WatchEngineCalls()
+    {
+        AppDomain.CurrentDomain.FirstChanceException += (sender, args) =>
+        {
+            string text = args.Exception.GetType().FullName + ": " + args.Exception.Message;
+            if (_engineCall == null && NeedsEngine(text))
+                _engineCall = text;
+        };
     }
 
     private sealed class Listener : ITestListener
@@ -118,6 +140,7 @@ internal static class TestRun
             if (!test.IsSuite)
             {
                 Logged.Clear();
+                _engineCall = null;
                 // Unity runs EditMode tests on its main thread, whose context runs posted continuations on a later
                 // frame, never during a synchronous test. Without one, `await Task.Yield()` would resume on the thread
                 // pool and race the test.
@@ -144,6 +167,11 @@ internal static class TestRun
             }
             else if (result.ResultState.Status == TestStatus.Failed && NeedsEngine(message + logs))
                 status = "NeedsUnity";
+            else if (result.ResultState.Status == TestStatus.Failed && _engineCall != null)
+            {
+                status = "NeedsUnity";
+                message = "an engine call failed during the test (" + _engineCall + "), then:\n" + message;
+            }
             else if (result.ResultState.Status == TestStatus.Inconclusive)
                 status = "Skipped";
             Results.Add(new Dictionary<string, string>
